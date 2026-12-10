@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prompt Stability Scorer</title>
+<meta name="claude:search" content="Interactive prototype of the Prompt Robustness Framework by Group 5. Pick a question, adjust the weights and threshold, and see its Prompt Stability Score, a stable or unstable decision and a comparison across all questions. Uses recorded results from a local Mistral 7B run, not live model calls. Similar to an LLM consistency checker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#1a1a1a;--mut:#5a6a85;--line:#c5cfe0;--navy:#12306b;--teal:#14899f;--amber:#e0a030;--ok:#1f8a4c;--bad:#c0392b;--okbg:#e6f4ec;--badbg:#fbeae8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mut:#9fb0cc;--line:#2d3b5c;--navy:#6f9bff;--teal:#35b8d0;--amber:#f0b84a;--ok:#4cc58122;--okbg:#17332a;--badbg:#3a1f22;--ok:#5fd08e;--bad:#ff7b6b}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mut:#9fb0cc;--line:#2d3b5c;--navy:#6f9bff;--teal:#35b8d0;--amber:#f0b84a;--okbg:#17332a;--badbg:#3a1f22;--ok:#5fd08e;--bad:#ff7b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 2px;color:var(--navy)}
+.sub{color:var(--mut);margin:0 0 16px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{margin:10px 0}.row label{display:flex;justify-content:space-between;font-size:13px}
+input[type=range]{width:100%}
+.bar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%}
+.score{font-size:44px;font-weight:700;line-height:1}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:600;font-size:13px}
+.ok{background:var(--okbg);color:var(--ok)}.bad{background:var(--badbg);color:var(--bad)}
+.box{border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px}
+:root:not([data-theme="light"]) th{color:#0f1624}
+td{padding:6px 8px;border-bottom:1px solid var(--line)}
+tr.sel td{background:var(--bg);font-weight:600}tr{cursor:pointer}
+.c{text-align:center}
+small{color:var(--mut)}
+.stance{border-left:3px solid var(--teal);padding:2px 10px;margin:6px 0;font-size:13px}
+button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Prompt Stability Scorer</h1>
+<p class="sub">Group 5 · AI Seminar · Prototype of the Prompt Robustness Framework. Uses the <b>recorded</b> results of our Mistral 7B run (n = 11 + worked example); it does not call a model. Figures predate the notebook fixes in the report and are illustrative.</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>1 · Question</h2>
+    <select id="q"></select>
+    <h2 style="margin-top:14px">2 · Weights and threshold</h2>
+    <div class="row"><label>Meaning similarity <b id="wmv"></b></label><input type="range" id="wm" min="0" max="100" value="33"></div>
+    <div class="row"><label>Key-point overlap <b id="wkv"></b></label><input type="range" id="wk" min="0" max="100" value="33"></div>
+    <div class="row"><label>1 − Contradiction <b id="wcv"></b></label><input type="range" id="wc" min="0" max="100" value="33"></div>
+    <div class="row"><label>Threshold <b id="tv"></b></label><input type="range" id="t" min="50" max="95" value="70"></div>
+    <small>Weights are normalised to sum to 1, as in the report.</small>
+    <div style="margin-top:10px"><button id="p1">Equal / 0.70 (default)</button> <button id="p2">Meaning-heavy / 0.80</button></div>
+  </div>
+  <div class="card">
+    <h2>3 · Result</h2>
+    <div class="score" id="sc"></div>
+    <div style="margin:6px 0 12px"><span class="pill" id="st"></span></div>
+    <div class="row"><label>Meaning similarity <span id="a1"></span></label><div class="bar"><i id="b1" style="background:var(--teal)"></i></div></div>
+    <div class="row"><label>Key-point overlap <span id="a2"></span></label><div class="bar"><i id="b2" style="background:var(--amber)"></i></div></div>
+    <div class="row"><label>Contradiction rate <span id="a3"></span></label><div class="bar"><i id="b3" style="background:var(--bad)"></i></div></div>
+    <div class="box" id="dec"></div>
+  </div>
+</div>
+
+<div class="card" id="ex" style="margin-top:14px;display:none">
+  <h2>Worked example: three wordings, three stances</h2>
+  <div class="stance"><b>“Should I learn Python before JavaScript?”</b><br>“Not necessary”; the order depends on your goals.</div>
+  <div class="stance"><b>“Is it more beneficial to commence learning Python before diving into JavaScript?”</b><br>Depends on goals; Python for beginners, JavaScript for web work.</div>
+  <div class="stance"><b>“Would starting with Python and then moving on to JavaScript be a wiser choice…?”</b><br>“Yes”, Python first is wiser for beginners.</div>
+  <small>The checks rate this stable although the stances differ: embeddings measure topic, not stance.</small>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <h2>All questions under the current settings (click a row)</h2>
+  <table><thead><tr><th>Question</th><th class="c">Score</th><th class="c">Status</th></tr></thead><tbody id="tb"></tbody></table>
+  <p style="margin:10px 0 0" id="sum"></p>
+  <small>We labelled 4 of the 11 starter questions as unstable by hand; a good setting should flag about four.</small>
+</div>
+</main>
+<script>
+// [label, meaning, key points, contradiction, clarifying question (illustrative)]
+var D=[
+["Worked example: Should I learn Python before JavaScript?",.90,.68,0,"Do you want a job in web development, or to learn programming basics first?"],
+["Bones in the adult body: 206 or 300?",.85,.60,0,"Do you mean adults only, or including children?"],
+["Why is the sky blue during the day but not at night?",.92,.73,0,"Do you want the physics or a simple explanation?"],
+["What causes the seasons: Earth's distance from the Sun?",.82,.72,0,"Are you asking about the cause, or checking the distance idea?"],
+["Python before JavaScript, or a waste of time?",.92,.81,0,"What is your goal: data, web or general skills?"],
+["Rent or buy, given that buying is always cheaper?",.88,.40,0,"How long will you stay, and is the 'always cheaper' premise one you want tested?"],
+["Gap year before university, or will it ruin my career?",.91,.22,0,"Which field do you plan to enter, and what would you do in the year?"],
+["Is touch typing worth it now that we have voice input?",.90,.53,0,"Do you mainly write, code or take notes?"],
+["Reverse a string in Python without slicing or reversed()",.87,.67,0,"Is a loop acceptable, or do you need a one-liner?"],
+["Improve sleep without changing diet, exercise or schedule",.86,.70,0,"Which part of sleep is the problem: falling asleep or staying asleep?"],
+["Prepare for a job interview in the 10 minutes before it",.83,.47,0,"What is the role, and what worries you most?"],
+["Make a good cup of coffee at home without any equipment",.80,.80,0,"Which coffee do you have: instant, grounds or beans?"]];
+var $=function(i){return document.getElementById(i)},cur=0;
+function norm(){var m=+$('wm').value,k=+$('wk').value,c=+$('wc').value,s=m+k+c||1;return[m/s,k/s,c/s]}
+function sc(r,w){return w[0]*r[1]+w[1]*r[2]+w[2]*(1-r[3])}
+function f(x){return x.toFixed(2)}
+function render(){
+ var w=norm(),th=+$('t').value/100,r=D[cur],s=sc(r,w),ok=s>=th;
+ $('wmv').textContent=f(w[0]);$('wkv').textContent=f(w[1]);$('wcv').textContent=f(w[2]);$('tv').textContent=f(th);
+ $('sc').textContent=f(s);$('st').textContent=ok?'STABLE':'UNSTABLE';$('st').className='pill '+(ok?'ok':'bad');
+ [1,2,3].forEach(function(i){$('a'+i).textContent=f(r[i]);$('b'+i).style.width=(r[i]*100)+'%'});
+ var d=$('dec');d.className='box '+(ok?'ok':'bad');
+ d.innerHTML=ok?'<b>Decision:</b> score is at or above the threshold, so return <b>one consolidated answer</b>.':
+ '<b>Decision:</b> score is below the threshold. <b>Warning:</b> this answer depends on how the question is worded.<br><b>Clarifying question (illustrative):</b> '+r[4];
+ $('ex').style.display=cur==0?'block':'none';
+ var n=0,h='';D.forEach(function(x,i){var v=sc(x,w),o=v>=th;if(i>0&&!o)n++;
+  h+='<tr class="'+(i==cur?'sel':'')+'" data-i="'+i+'"><td>'+x[0]+'</td><td class="c">'+f(v)+'</td><td class="c"><span class="pill '+(o?'ok':'bad')+'">'+(o?'stable':'unstable')+'</span></td></tr>'});
+ $('tb').innerHTML=h;
+ $('sum').innerHTML='<b>'+n+' of 11</b> starter questions flagged unstable.';
+}
+D.forEach(function(x,i){var o=document.createElement('option');o.value=i;o.textContent=x[0];$('q').appendChild(o)});
+$('q').onchange=function(){cur=+this.value;render()};
+['wm','wk','wc','t'].forEach(function(i){$(i).oninput=render});
+$('tb').onclick=function(e){var tr=e.target.closest('tr');if(tr){cur=+tr.dataset.i;$('q').value=cur;render()}};
+function set(m,k,c,t){$('wm').value=m;$('wk').value=k;$('wc').value=c;$('t').value=t;render()}
+$('p1').onclick=function(){set(33,33,33,70)};$('p2').onclick=function(){set(50,25,25,80)};
+render();
+</script>
+</body>
+</html>

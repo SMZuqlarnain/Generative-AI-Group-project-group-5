@@ -1,0 +1,12 @@
+﻿question,meaning,keypoints,contradiction,score,status,n_prompts,seconds,human_label
+How many bones are in the adult human body — 206 or 300?,0.8568402926127116,0.7452380952380953,0.0,0.8673594626169356,stable,3,117.6,
+Why is the sky blue during the day but not at night?,0.9028627077738444,0.7055555555555556,0.0,0.8694727544431333,stable,4,152.2,
+What causes the seasons on Earth — is it Earth's distance from the Sun?,0.8336433172225952,0.45,0.0,0.7612144390741984,stable,3,97.3,
+"Should I learn Python before JavaScript, or is that a waste of time?",0.9166817863782247,0.7999999999999999,0.0,0.9055605954594081,stable,4,2117.2,
+"Is it better to rent or buy a house, given that buying is always cheaper long-term?",0.7973069548606873,0.4000000000000001,0.0,0.7324356516202291,stable,3,91.0,
+"Should I take a gap year before university, or will that ruin my career?",0.9109693169593811,0.3666666666666667,0.0,0.7592119945420159,stable,3,83.5,
+"Is it worth learning to touch type, or is it obsolete now that we have voice input?",0.8917985260486603,0.7416666666666667,0.0,0.8778217309051088,stable,4,95.8,
+How do I reverse a string in Python without using slicing or reversed()?,0.7909357150395712,0.44583333333333336,0.0,0.745589682790968,stable,4,92.8,
+"How can I improve my sleep without changing anything about my diet, exercise, or schedule?",0.9275996188322703,0.8833333333333334,0.0,0.9369776507218679,stable,4,140.3,
+How do I prepare for a job interview in the 10 minutes before it starts?,0.8380167881647745,0.46666666666666673,0.0,0.768227818277147,stable,4,169.4,
+How do I make a good cup of coffee at home without any equipment?,0.873454749584198,0.9,0.0,0.924484916528066,stable,3,330.0,
